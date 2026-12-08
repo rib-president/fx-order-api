@@ -177,6 +177,8 @@ class OrderServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("주문 수량은 0보다 커야 합니다");
 
+        then(exchangeRateHistoryRepository).shouldHaveNoInteractions();
+        then(balanceRepository).shouldHaveNoInteractions();
         then(orderHistoryRepository).shouldHaveNoInteractions();
     }
 
@@ -201,6 +203,7 @@ class OrderServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("주문 수량은 0보다 커야 합니다");
 
+        then(exchangeRateHistoryRepository).shouldHaveNoInteractions();
         then(balanceRepository).shouldHaveNoInteractions();
         then(orderHistoryRepository).shouldHaveNoInteractions();
     }
