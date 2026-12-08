@@ -155,4 +155,56 @@ class OrderServiceTest {
         assertThat(krw.getAmount()).isEqualByComparingTo("863500");
         assertThat(usd.getAmount()).isEqualByComparingTo("100");
     }
+
+    @Test
+    @DisplayName("주문 수량이 0이면 거부되고 DB를 읽거나 쓰지 않는다")
+    void rejectsZeroForexAmount() {
+        assertThatThrownBy(() -> orderService.createOrder(
+                new OrderRequest(BigDecimal.ZERO, CurrencyCode.KRW, CurrencyCode.USD)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("주문 수량은 0보다 커야 합니다");
+
+        then(exchangeRateHistoryRepository).shouldHaveNoInteractions();
+        then(balanceRepository).shouldHaveNoInteractions();
+        then(orderHistoryRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("소수점이 붙은 0(0.00)도 0으로 보고 거부된다")
+    void rejectsZeroForexAmountWithScale() {
+        assertThatThrownBy(() -> orderService.createOrder(
+                new OrderRequest(new BigDecimal("0.00"), CurrencyCode.KRW, CurrencyCode.USD)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("주문 수량은 0보다 커야 합니다");
+
+        then(exchangeRateHistoryRepository).shouldHaveNoInteractions();
+        then(balanceRepository).shouldHaveNoInteractions();
+        then(orderHistoryRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("주문 수량이 음수면 거부된다. 통과하면 두 잔고가 반대로 움직인다")
+    void rejectsNegativeForexAmount() {
+        assertThatThrownBy(() -> orderService.createOrder(
+                new OrderRequest(new BigDecimal("-1000"), CurrencyCode.KRW, CurrencyCode.USD)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("주문 수량은 0보다 커야 합니다");
+
+        then(exchangeRateHistoryRepository).shouldHaveNoInteractions();
+        then(balanceRepository).shouldHaveNoInteractions();
+        then(orderHistoryRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("음수 매도 주문도 거부된다")
+    void rejectsNegativeForexAmountOnSell() {
+        assertThatThrownBy(() -> orderService.createOrder(
+                new OrderRequest(new BigDecimal("-50"), CurrencyCode.USD, CurrencyCode.KRW)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("주문 수량은 0보다 커야 합니다");
+
+        then(exchangeRateHistoryRepository).shouldHaveNoInteractions();
+        then(balanceRepository).shouldHaveNoInteractions();
+        then(orderHistoryRepository).shouldHaveNoInteractions();
+    }
 }
