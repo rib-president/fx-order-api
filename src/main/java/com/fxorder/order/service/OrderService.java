@@ -56,6 +56,10 @@ public class OrderService {
             throw new IllegalArgumentException("주문 수량은 필수입니다.");
         }
 
+        if (forexAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("주문 수량은 0보다 커야 합니다.");
+        }
+
         if (fromCurrencyCode == toCurrencyCode) {
             throw new IllegalArgumentException("같은 통화끼리는 주문할 수 없습니다.");
         }
