@@ -1,0 +1,41 @@
+name: Deploy
+
+# 배포 대상이 없는 저장소라 "배포"는 main에 들어온 커밋으로 jar를 빌드하고
+# deploy-<실행 번호> 태그를 그 커밋에 남기는 것까지다. 클라우드 인증과 비밀값은 쓰지 않는다.
+on:
+  push:
+    branches: [main]
+
+# 태그 push에만 쓰기 권한이 필요하다. 그 밖의 권한은 주지 않는다.
+permissions:
+  contents: write
+
+# 연달아 머지돼도 태그가 머지 순서대로 남도록 한 번에 하나씩 돌린다.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: jar 빌드와 배포 태그
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+
+      - name: jar 빌드
+        run: ./gradlew bootJar
+
+      - name: 배포 태그
+        env:
+          TAG: deploy-${{ github.run_number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "deploy ${GITHUB_SHA}" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
