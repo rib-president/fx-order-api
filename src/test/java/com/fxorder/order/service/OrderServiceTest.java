@@ -207,4 +207,21 @@ class OrderServiceTest {
         then(balanceRepository).shouldHaveNoInteractions();
         then(orderHistoryRepository).shouldHaveNoInteractions();
     }
+
+    @Test
+    @DisplayName("환산액이 절사로 0원이 되는 소액 매수는 그대로 성공한다. 엔티티 가드가 0을 막지 않아야 한다")
+    void buyTinyAmountRoundingToZeroStillSucceeds() {
+        givenRate(CurrencyCode.USD, "1300.00", "1365.00", "1235.00");
+        Balance krw = givenBalance(CurrencyCode.KRW, "1000000");
+        Balance usd = givenBalance(CurrencyCode.USD, "1000");
+        givenOrderSaveReturnsArgument();
+
+        OrderResponse response = orderService.createOrder(
+                new OrderRequest(new BigDecimal("0.0001"), CurrencyCode.KRW, CurrencyCode.USD));
+
+        assertThat(response.getFromAmount()).isEqualByComparingTo("0");
+        assertThat(response.getToAmount()).isEqualByComparingTo("0.0001");
+        assertThat(krw.getAmount()).isEqualByComparingTo("1000000");
+        assertThat(usd.getAmount()).isEqualByComparingTo("1000.0001");
+    }
 }
