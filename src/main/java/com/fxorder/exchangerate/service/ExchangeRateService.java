@@ -38,7 +38,8 @@ public class ExchangeRateService {
     @Transactional(readOnly = true)
     public ExchangeRateDetailResponse getLatestRateByCurrency(String currency) {
         CurrencyCode currencyCode = CurrencyCode.valueOf(currency.toUpperCase());
-        ExchangeRateHistory history = exchangeRateHistoryRepository.findFirstByCurrencyCodeOrderByDateTimeDesc(currencyCode)
+        ExchangeRateHistory history = exchangeRateHistoryRepository
+                .findFirstByCurrencyCodeOrderByDateTimeDesc(currencyCode)
                 .orElseThrow(() -> new IllegalArgumentException("아래 통화에 대한 환율 정보가 없습니다 " + currencyCode));
 
         return new ExchangeRateDetailResponse(

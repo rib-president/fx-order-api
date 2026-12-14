@@ -30,7 +30,7 @@ public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<Object> handleIllegalArgumentException(IllegalArgumentException e) {
-        // 발생한 예외의 메시지(e.getMessage())를 클라이언트에게 전달
+        // 예외 메시지가 그대로 응답에 나가므로, 던지는 쪽은 사용자에게 보여도 되는 문구만 넣는다
         return ApiResponse.error(HttpStatus.BAD_REQUEST.name(), e.getMessage());
     }
 
