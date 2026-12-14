@@ -8,6 +8,8 @@ import com.fxorder.exchangerate.repository.ExchangeRateHistoryRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -60,5 +62,14 @@ class ExchangeRateServiceTest {
         assertThatThrownBy(() -> exchangeRateService.getLatestRateByCurrency("eur"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("아래 통화에 대한 환율 정보가 없습니다 EUR");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"XXX", "xxx", " "})
+    @DisplayName("없는 통화 코드로 조회하면 자바 내부 메시지 대신 안내 문구로 거부한다")
+    void unknownCurrencyIsRejectedWithoutInternalMessage(String currency) {
+        assertThatThrownBy(() -> exchangeRateService.getLatestRateByCurrency(currency))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("지원하지 않는 통화 코드입니다: " + currency);
     }
 }
