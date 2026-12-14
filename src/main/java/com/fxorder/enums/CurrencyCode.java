@@ -1,5 +1,7 @@
 package com.fxorder.enums;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+
 import java.math.BigDecimal;
 
 public enum CurrencyCode {
@@ -13,6 +15,18 @@ public enum CurrencyCode {
 
     CurrencyCode(int unit) {
         this.unit = BigDecimal.valueOf(unit);
+    }
+
+    /**
+     * 요청으로 들어온 통화 코드를 읽는다. 대소문자를 가리지 않으며 JSON 본문을 읽을 때도 이 메서드가 쓰인다.
+     */
+    @JsonCreator
+    public static CurrencyCode from(String code) {
+        try {
+            return valueOf(code.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidCurrencyCodeException(code);
+        }
     }
 
     /**
