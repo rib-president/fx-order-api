@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderResponse {
+    private Long orderId;
+
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private BigDecimal fromAmount;
     

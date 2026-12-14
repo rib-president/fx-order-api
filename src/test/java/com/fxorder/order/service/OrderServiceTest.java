@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -61,6 +62,14 @@ class OrderServiceTest {
 
     private void givenOrderSaveReturnsArgument() {
         given(orderHistoryRepository.save(any(OrderHistory.class))).willAnswer(call -> call.getArgument(0));
+    }
+
+    private void givenOrderSaveAssignsId(Long id) {
+        given(orderHistoryRepository.save(any(OrderHistory.class))).willAnswer(call -> {
+            OrderHistory order = call.getArgument(0);
+            ReflectionTestUtils.setField(order, "id", id);
+            return order;
+        });
     }
 
     @Test
@@ -223,5 +232,19 @@ class OrderServiceTest {
         assertThat(response.getToAmount()).isEqualByComparingTo("0.0001");
         assertThat(krw.getAmount()).isEqualByComparingTo("1000000");
         assertThat(usd.getAmount()).isEqualByComparingTo("1000.0001");
+    }
+
+    @Test
+    @DisplayName("주문 응답의 orderId는 저장된 주문의 id다")
+    void responseContainsSavedOrderId() {
+        givenRate(CurrencyCode.USD, "1300.00", "1365.00", "1235.00");
+        givenBalance(CurrencyCode.KRW, "1000000");
+        givenBalance(CurrencyCode.USD, "0");
+        givenOrderSaveAssignsId(12L);
+
+        OrderResponse response = orderService.createOrder(
+                new OrderRequest(new BigDecimal("100"), CurrencyCode.KRW, CurrencyCode.USD));
+
+        assertThat(response.getOrderId()).isEqualTo(12L);
     }
 }
