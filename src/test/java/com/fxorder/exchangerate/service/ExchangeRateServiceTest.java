@@ -14,8 +14,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,5 +49,16 @@ class ExchangeRateServiceTest {
         assertThat(response.getExchangeRateList())
                 .extracting(ExchangeRateDto::getCurrency)
                 .containsExactly("USD");
+    }
+
+    @Test
+    @DisplayName("환율 행이 없는 통화를 조회하면 통화 코드가 든 안내 문구로 거부한다")
+    void currencyWithoutRateIsRejected() {
+        given(exchangeRateHistoryRepository.findFirstByCurrencyCodeOrderByDateTimeDesc(CurrencyCode.EUR))
+                .willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> exchangeRateService.getLatestRateByCurrency("eur"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("아래 통화에 대한 환율 정보가 없습니다 EUR");
     }
 }
