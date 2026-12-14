@@ -37,7 +37,7 @@ public class ExchangeRateService {
 
     @Transactional(readOnly = true)
     public ExchangeRateDetailResponse getLatestRateByCurrency(String currency) {
-        CurrencyCode currencyCode = parseCurrencyCode(currency);
+        CurrencyCode currencyCode = CurrencyCode.from(currency);
         ExchangeRateHistory history = exchangeRateHistoryRepository
                 .findFirstByCurrencyCodeOrderByDateTimeDesc(currencyCode)
                 .orElseThrow(() -> new IllegalArgumentException("아래 통화에 대한 환율 정보가 없습니다 " + currencyCode));
@@ -49,14 +49,5 @@ public class ExchangeRateService {
                 history.getSellRate(),
                 history.getDateTime()
         );
-    }
-
-    private CurrencyCode parseCurrencyCode(String currency) {
-        try {
-            return CurrencyCode.valueOf(currency.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            // valueOf의 메시지에는 클래스 경로가 들어 있어 응답으로 내보내지 않는다
-            throw new IllegalArgumentException("지원하지 않는 통화 코드입니다: " + currency);
-        }
     }
 }
