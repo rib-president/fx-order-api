@@ -107,6 +107,7 @@ public class OrderService {
         OrderHistory savedOrder = orderHistoryRepository.save(orderHistory);
 
         return OrderResponse.builder()
+                .orderId(savedOrder.getId())
                 .fromAmount(savedOrder.getFromAmount())
                 .fromCurrency(savedOrder.getFromCurrency().name())
                 .toAmount(savedOrder.getToAmount())
