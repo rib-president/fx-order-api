@@ -11,11 +11,14 @@ import com.fxorder.order.dto.OrderResponse;
 import com.fxorder.order.entity.OrderHistory;
 import com.fxorder.order.repository.OrderHistoryRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -28,8 +31,21 @@ public class OrderService {
     private final BalanceRepository balanceRepository;
 
     @Transactional(readOnly = true)
-    public List<OrderListItemResponse> getOrderList() {
-        return orderHistoryRepository.findAllByOrderByDateTimeDesc().stream()
+    public List<OrderListItemResponse> getOrderList(LocalDate from, LocalDate to, Integer limit) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("조회 시작일은 종료일보다 늦을 수 없습니다.");
+        }
+
+        if (limit != null && limit <= 0) {
+            throw new IllegalArgumentException("조회 건수는 0보다 커야 합니다.");
+        }
+
+        LocalDateTime fromDateTime = from == null ? null : from.atStartOfDay();
+        // 종료일 당일의 주문까지 포함하도록 다음 날 0시 전까지 조회한다
+        LocalDateTime toExclusive = to == null ? null : to.plusDays(1).atStartOfDay();
+        Limit maxCount = limit == null ? Limit.unlimited() : Limit.of(limit);
+
+        return orderHistoryRepository.findByPeriod(fromDateTime, toExclusive, maxCount).stream()
                 .map(order -> OrderListItemResponse.builder()
                         .id(order.getId())
                         .fromAmount(order.getFromAmount())

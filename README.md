@@ -22,7 +22,7 @@
 | GET | `/exchange-rate/latest` | 전체 통화 최신 환율 조회 |
 | GET | `/exchange-rate/latest/{currency}` | 특정 통화 최신 환율 상세 조회 |
 | POST | `/order` | 외화 주문 |
-| GET | `/order/list` | 전체 주문 내역 조회 |
+| GET | `/order/list` | 주문 내역 조회. 선택 파라미터: `from`, `to`(yyyy-MM-dd, 양 끝 포함), `limit`(최신순 건수). 없으면 전체 |
 
 ## 프로젝트 실행 방법
 1. 프로젝트를 클론합니다.

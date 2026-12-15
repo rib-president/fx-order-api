@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -18,8 +19,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.then;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -73,5 +77,33 @@ class OrderControllerTest {
         order("{\"forexAmount\":\"abc\",\"fromCurrency\":\"KRW\",\"toCurrency\":\"USD\"}")
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("서버 내부 오류가 발생했습니다."));
+    }
+
+    @Test
+    @DisplayName("주문 목록의 기간과 건수를 날짜와 숫자로 읽어 넘긴다")
+    void listParametersArePassed() throws Exception {
+        mockMvc.perform(get("/order/list?from=2026-12-01&to=2026-12-15&limit=5")).andExpect(status().isOk());
+
+        then(orderService).should().getOrderList(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15), 5);
+    }
+
+    @Test
+    @DisplayName("주문 목록의 파라미터는 모두 생략할 수 있다")
+    void listParametersAreOptional() throws Exception {
+        mockMvc.perform(get("/order/list")).andExpect(status().isOk());
+
+        then(orderService).should().getOrderList(null, null, null);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"from,abc", "from,2026-02-30", "to,20261215", "limit,abc", "limit,1.5"})
+    @DisplayName("주문 목록의 파라미터 형식이 틀리면 400과 파라미터 이름으로 거부한다")
+    void malformedListParameterIsRejected(String name, String value) throws Exception {
+        mockMvc.perform(get("/order/list").param(name, value))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("요청 값의 형식이 올바르지 않습니다: " + name));
+
+        then(orderService).shouldHaveNoInteractions();
     }
 }

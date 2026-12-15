@@ -13,6 +13,7 @@ import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 @RestControllerAdvice(basePackages = "com.fxorder")
@@ -47,6 +48,12 @@ public class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
         }
         response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
         return handleGlobalException(e);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiResponse<Object> handleTypeMismatchException(MethodArgumentTypeMismatchException e) {
+        return ApiResponse.error(HttpStatus.BAD_REQUEST.name(), "요청 값의 형식이 올바르지 않습니다: " + e.getName());
     }
 
     @ExceptionHandler(Exception.class)
