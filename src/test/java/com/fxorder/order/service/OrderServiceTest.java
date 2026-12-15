@@ -12,12 +12,15 @@ import com.fxorder.order.repository.OrderHistoryRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -246,5 +249,27 @@ class OrderServiceTest {
                 new OrderRequest(new BigDecimal("100"), CurrencyCode.KRW, CurrencyCode.USD));
 
         assertThat(response.getOrderId()).isEqualTo(12L);
+    }
+
+    @Test
+    @DisplayName("조회 시작일이 종료일보다 늦으면 거부하고 조회하지 않는다")
+    void reversedPeriodIsRejected() {
+        assertThatThrownBy(() -> orderService.getOrderList(
+                LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 1), null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("조회 시작일은 종료일보다 늦을 수 없습니다.");
+
+        then(orderHistoryRepository).shouldHaveNoInteractions();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    @DisplayName("조회 건수가 0 이하면 거부하고 조회하지 않는다")
+    void nonPositiveLimitIsRejected(int limit) {
+        assertThatThrownBy(() -> orderService.getOrderList(null, null, limit))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("조회 건수는 0보다 커야 합니다.");
+
+        then(orderHistoryRepository).shouldHaveNoInteractions();
     }
 }

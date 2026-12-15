@@ -5,8 +5,10 @@ import com.fxorder.order.dto.OrderRequest;
 import com.fxorder.order.dto.OrderResponse;
 import com.fxorder.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -22,7 +24,12 @@ public class OrderController {
     }
 
     @GetMapping("/list")
-    public List<OrderListItemResponse> getOrderList() {
-        return orderService.getOrderList();
+    public List<OrderListItemResponse> getOrderList(
+            @RequestParam(name = "from", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(name = "limit", required = false) Integer limit) {
+        return orderService.getOrderList(from, to, limit);
     }
 }
